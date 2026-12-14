@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alpaca MultiSwitch Hub</title>
+  <script>window.alpacaHubApiBase = "__ALPACA_HUB_API_BASE__";</script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172522;
+      --muted: #65756f;
+      --paper: #f3f6f2;
+      --surface: #ffffff;
+      --line: #d7e0da;
+      --green: #176f5b;
+      --green-dark: #10513f;
+      --lime: #d6f16a;
+      --coral: #c95039;
+      --blue: #426d83;
+      --shadow: 0 16px 38px rgba(22, 52, 43, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        repeating-linear-gradient(135deg, rgba(23, 111, 91, .025) 0 1px, transparent 1px 9px),
+        var(--paper);
+      font: 15px/1.5 "Segoe UI", Tahoma, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px max(24px, calc((100vw - 1200px) / 2));
+      color: #f5faf6;
+      background: var(--green-dark);
+      border-bottom: 4px solid var(--lime);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      aspect-ratio: 1;
+      color: var(--green-dark);
+      background: var(--lime);
+      border-radius: 10px 10px 10px 2px;
+      font: 700 19px/1 Cambria, Georgia, serif;
+    }
+    .brand h1 { margin: 0; font: 700 21px/1.1 Cambria, Georgia, serif; }
+    .brand p { margin: 4px 0 0; color: #c4d5ce; font-size: 12px; }
+    .profile-controls { display: flex; align-items: center; gap: 9px; }
+    .profile-controls label { color: #c4d5ce; font-size: 12px; }
+    .profile-controls select {
+      min-width: 150px;
+      padding: 8px 30px 8px 10px;
+      color: var(--ink);
+      background: white;
+      border: 0;
+      border-radius: 5px;
+    }
+    .profile-controls button {
+      width: 36px;
+      height: 36px;
+      color: var(--green-dark);
+      background: var(--lime);
+      border: 0;
+      border-radius: 5px;
+      font-size: 21px;
+    }
+    dialog {
+      width: min(420px, calc(100vw - 32px));
+      padding: 0;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 24px 70px rgba(13, 37, 29, .25);
+    }
+    dialog::backdrop { background: rgba(15, 35, 29, .48); }
+    .dialog-body { padding: 21px; }
+    .dialog-body h2 { margin: 0; font: 700 23px/1.2 Cambria, Georgia, serif; }
+    .dialog-body p { margin: 5px 0 18px; color: var(--muted); font-size: 13px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 17px; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 34px 24px 60px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+    .eyebrow { margin: 0 0 6px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+    .intro h2 { margin: 0; font: 700 32px/1.12 Cambria, Georgia, serif; }
+    .intro p:last-child { max-width: 420px; margin: 0; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(270px, .75fr) minmax(0, 1.5fr); gap: 20px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+    .panel-head { display: flex; align-items: start; justify-content: space-between; gap: 14px; padding: 19px 20px 14px; border-bottom: 1px solid var(--line); }
+    .panel-head h3 { margin: 0; font: 700 20px/1.2 Cambria, Georgia, serif; }
+    .panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .panel-body { padding: 18px 20px 20px; }
+    .field { display: grid; gap: 6px; margin-bottom: 13px; }
+    .field label { color: #40534c; font-size: 12px; font-weight: 700; }
+    .field input {
+      min-width: 0;
+      height: 40px;
+      padding: 0 11px;
+      color: var(--ink);
+      background: #fbfcfb;
+      border: 1px solid #cbd7d0;
+      border-radius: 5px;
+      outline-color: var(--green);
+    }
+    .address-fields { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 10px; }
+    .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      min-height: 39px;
+      padding: 0 14px;
+      color: white;
+      background: var(--green);
+      border: 1px solid var(--green);
+      border-radius: 5px;
+      font-weight: 650;
+    }
+    .button:hover { background: var(--green-dark); }
+    .button.secondary { color: var(--green-dark); background: white; border-color: #b7c9c0; }
+    .button.secondary:hover { background: #f0f7f3; }
+    .button.full { width: 100%; }
+    .button:disabled { cursor: wait; opacity: .6; }
+    .divider { display: flex; align-items: center; gap: 10px; margin: 17px 0; color: #8a9892; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .divider::before, .divider::after { height: 1px; flex: 1; content: ""; background: var(--line); }
+    .notice { min-height: 24px; margin: 13px 0 0; color: var(--muted); font-size: 13px; }
+    .notice.error { color: #a4352e; }
+    .results { display: grid; gap: 9px; margin-top: 15px; }
+    .result {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: #f5f8f5;
+      border-left: 3px solid var(--blue);
+      border-radius: 3px;
+    }
+    .result strong, .device-name { display: block; overflow-wrap: anywhere; }
+    .result small, .device-meta { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .result .button { min-height: 34px; padding: 0 11px; font-size: 13px; }
+    .short-name-editor { display: flex; align-items: center; gap: 6px; margin-top: 8px; max-width: 360px; }
+    .short-name-editor label { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .short-name-editor input { min-width: 0; width: 120px; height: 32px; padding: 0 8px; border: 1px solid #cbd7d0; border-radius: 4px; }
+    .short-name-editor button { min-height: 32px; padding: 0 9px; font-size: 12px; }
+    .device-list { display: grid; }
+    .device-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 20px;
+      border-bottom: 1px solid #e7ede9;
+    }
+    .device-row:last-child { border-bottom: 0; }
+    .device-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .status-dot { width: 8px; height: 8px; background: #a7b3ad; border-radius: 50%; }
+    .device-status.connected { color: var(--green-dark); }
+    .device-status.connected .status-dot { background: #36a06d; }
+    .device-status.disconnected .status-dot { background: #cf684d; }
+    .channel-count { min-width: 94px; color: var(--blue); font-size: 12px; font-weight: 700; text-align: right; }
+    .device-actions { display: flex; gap: 5px; }
+    .icon-button {
+      width: 32px;
+      height: 32px;
+      color: #53665e;
+      background: #fff;
+      border: 1px solid #d5dfd9;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    .icon-button:hover:not(:disabled) { color: var(--green-dark); background: #f0f7f3; }
+    .icon-button:disabled { cursor: default; opacity: .35; }
+    .remove-button {
+      width: 34px;
+      height: 34px;
+      color: var(--coral);
+      background: #fff;
+      border: 1px solid #efd0c9;
+      border-radius: 5px;
+      font-size: 18px;
+    }
+    .remove-button:hover { background: #fff4f1; }
+    .empty { padding: 34px 20px; color: var(--muted); text-align: center; }
+    .empty strong { display: block; margin-bottom: 4px; color: var(--ink); font: 700 18px Cambria, Georgia, serif; }
+    .count { display: inline-grid; place-items: center; min-width: 27px; height: 27px; padding: 0 6px; color: var(--green-dark); background: #e7f2eb; border-radius: 50px; font-size: 12px; font-weight: 700; }
+    @media (max-width: 760px) {
+      .topbar { align-items: flex-start; flex-direction: column; padding: 15px 18px; }
+      .profile-controls { width: 100%; }
+      .profile-controls select { flex: 1; }
+      main { padding: 25px 16px 42px; }
+      .intro { align-items: flex-start; flex-direction: column; }
+      .intro h2 { font-size: 28px; }
+      .layout { grid-template-columns: 1fr; }
+      .device-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+      .device-status { grid-column: 1; grid-row: 2; }
+      .channel-count { grid-column: 1; grid-row: 3; text-align: left; }
+      .device-actions { grid-column: 2; grid-row: 1 / span 3; flex-wrap: wrap; justify-content: flex-end; max-width: 112px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">AH</div>
+      <div>
+        <h1>Alpaca MultiSwitch Hub</h1>
+        <p>Network switch configuration</p>
+      </div>
+    </div>
+    <div class="profile-controls">
+      <label for="profile">Profile</label>
+      <select id="profile" aria-label="Active profile"></select>
+      <button id="new-profile" type="button" title="Create profile" aria-label="Create profile">+</button>
+    </div>
+  </header>
+
+  <dialog id="profile-dialog" aria-labelledby="profile-dialog-title">
+    <form id="new-profile-form" class="dialog-body">
+      <h2 id="profile-dialog-title">Create profile</h2>
+      <p>Start a separate switch configuration.</p>
+      <div class="field">
+        <label for="profile-name">Profile name</label>
+        <input id="profile-name" name="name" maxlength="64" required autofocus>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancel-profile" class="button secondary" type="button">Cancel</button>
+        <button class="button" type="submit">Create profile</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Configuration</p>
+        <h2>Configured switch sources</h2>
+      </div>
+      <p>Discover Alpaca servers on your network or probe a known address, then choose the Switch devices for this profile.</p>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="add-heading">
+        <div class="panel-head">
+          <div>
+            <h3 id="add-heading">Add a source</h3>
+            <p>Find Alpaca Switch devices to include.</p>
+          </div>
+        </div>
+        <div class="panel-body">
+          <button id="discover" class="button full" type="button"><span aria-hidden="true">⌕</span> Discover network</button>
+          <div class="divider">or enter address</div>
+          <form id="manual-form">
+            <div class="address-fields">
+              <div class="field">
+                <label for="host">IP address or host</label>
+                <input id="host" name="host" autocomplete="url" placeholder="192.168.1.40" required>
+              </div>
+              <div class="field">
+                <label for="port">Alpaca port</label>
+                <input id="port" name="port" type="number" min="1" max="65535" value="11111" required>
+              </div>
+            </div>
+            <button class="button secondary full" type="submit">Probe address</button>
+          </form>
+          <p id="notice" class="notice" role="status" aria-live="polite"></p>
+          <div id="results" class="results"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="sources-heading">
+        <div class="panel-head">
+          <div>
+            <h3 id="sources-heading">Profile sources</h3>
+            <p>Remote endpoints and their cached Switch channels.</p>
+          </div>
+          <span id="device-count" class="count">0</span>
+        </div>
+        <div id="devices" class="device-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    let currentDevices = [];
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+
+    async function request(path, options = {}) {
+      const response = await fetch(`${window.alpacaHubApiBase || ''}${path}`, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
+      return body;
+    }
+
+    function showNotice(message, isError = false) {
+      const notice = byId('notice');
+      notice.textContent = message;
+      notice.classList.toggle('error', isError);
+    }
+
+    async function loadState() {
+      const state = await request('/api/state');
+      const profile = byId('profile');
+      profile.innerHTML = state.profiles.map((name) =>
+        `<option value="${escapeHtml(name)}" ${name === state.activeProfile ? 'selected' : ''}>${escapeHtml(name)}</option>`
+      ).join('');
+      currentDevices = state.devices;
+      byId('device-count').textContent = state.devices.length;
+      byId('devices').innerHTML = state.devices.length
+        ? state.devices.map((device, index) => `
+          <article class="device-row">
+            <div>
+              <strong class="device-name">${escapeHtml(device.name)}</strong>
+              <span class="device-meta">${escapeHtml(device.host)}:${device.port} · Switch ${device.deviceNumber}</span>
+              <span class="short-name-editor">
+                <label for="short-name-${index}">Short name</label>
+                <input id="short-name-${index}" maxlength="48" value="${escapeHtml(device.shortName || '')}" data-short-name-input="${escapeHtml(device.id)}" aria-label="Short name for ${escapeHtml(device.name)}">
+                <button class="button secondary" type="button" data-short-name-save="${escapeHtml(device.id)}">Save</button>
+              </span>
+            </div>
+            <span class="device-status ${device.connected ? 'connected' : 'disconnected'}"><span class="status-dot"></span>${device.connected ? 'Connected' : 'Offline'}</span>
+            <span class="channel-count">${device.channels.length} channel${device.channels.length === 1 ? '' : 's'}</span>
+            <span class="device-actions">
+              <button class="icon-button" type="button" title="Move ${escapeHtml(device.name)} up" aria-label="Move ${escapeHtml(device.name)} up" data-move="up" data-id="${escapeHtml(device.id)}" ${index === 0 ? 'disabled' : ''}>&#8593;</button>
+              <button class="icon-button" type="button" title="Move ${escapeHtml(device.name)} down" aria-label="Move ${escapeHtml(device.name)} down" data-move="down" data-id="${escapeHtml(device.id)}" ${index === state.devices.length - 1 ? 'disabled' : ''}>&#8595;</button>
+              <button class="remove-button" type="button" title="Remove ${escapeHtml(device.name)}" aria-label="Remove ${escapeHtml(device.name)}" data-remove="${escapeHtml(device.id)}">×</button>
+            </span>
+          </article>`).join('')
+        : '<div class="empty"><strong>No sources in this profile</strong>Add a discovered Switch or probe an address.</div>';
+    }
+
+    function renderCandidates(devices) {
+      const results = byId('results');
+      results.innerHTML = devices.length ? devices.map((device, index) => `
+        <article class="result">
+          <div>
+            <strong>${escapeHtml(device.name)}</strong>
+            <small>${escapeHtml(device.host)}:${device.port} · ${device.channels.length} channel${device.channels.length === 1 ? '' : 's'}</small>
+          </div>
+          <button class="button" type="button" data-add="${index}">Add</button>
+        </article>`).join('') : '<div class="empty">No Switch devices found.</div>';
+      results.candidates = devices;
+    }
+
+    async function probeAddress(host, port) {
+      showNotice('Probing Alpaca server…');
+      byId('results').innerHTML = '';
+      const result = await request('/api/probe', {
+        method: 'POST', body: JSON.stringify({ host, port: Number(port) })
+      });
+      renderCandidates(result.devices);
+      showNotice(`${result.devices.length} Switch device${result.devices.length === 1 ? '' : 's'} found.`);
+    }
+
+    byId('discover').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      showNotice('Searching local network…');
+      byId('results').innerHTML = '';
+      try {
+        const result = await request('/api/discover', { method: 'POST' });
+        renderCandidates(result.devices);
+        showNotice(`${result.devices.length} Switch device${result.devices.length === 1 ? '' : 's'} found.`);
+      } catch (error) {
+        showNotice(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    byId('manual-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await probeAddress(byId('host').value.trim(), byId('port').value);
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+
+    byId('results').addEventListener('click', async (event) => {
+      const index = event.target.dataset.add;
+      if (index === undefined) return;
+      const device = byId('results').candidates[Number(index)];
+      try {
+        await request('/api/devices', {
+          method: 'POST',
+          body: JSON.stringify({ host: device.host, port: device.port, deviceNumber: device.deviceNumber })
+        });
+        await loadState();
+        showNotice(`${device.name} added to the active profile.`);
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+
+    byId('devices').addEventListener('click', async (event) => {
+      const shortNameButton = event.target.closest('[data-short-name-save]');
+      if (shortNameButton) {
+        const id = shortNameButton.dataset.shortNameSave;
+        const input = byId('devices').querySelector(`[data-short-name-input="${CSS.escape(id)}"]`);
+        try {
+          const result = await request('/api/devices/short-name', {
+            method: 'POST',
+            body: JSON.stringify({ id, shortName: input.value })
+          });
+          await loadState();
+          showNotice(result.shortName
+            ? `Channel names now use “${result.shortName}” as their prefix.`
+            : 'Device short name cleared.');
+        } catch (error) {
+          showNotice(error.message, true);
+        }
+        return;
+      }
+
+      const moveButton = event.target.closest('[data-move]');
+      if (moveButton) {
+        const ids = currentDevices.map((device) => device.id);
+        const index = ids.indexOf(moveButton.dataset.id);
+        const offset = moveButton.dataset.move === 'up' ? -1 : 1;
+        const nextIndex = index + offset;
+        if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) return;
+        [ids[index], ids[nextIndex]] = [ids[nextIndex], ids[index]];
+        try {
+          await request('/api/devices/reorder', { method: 'POST', body: JSON.stringify({ ids }) });
+          await loadState();
+          showNotice('Profile source order updated. Re-query MaxSwitch in Alpaca clients.');
+        } catch (error) {
+          showNotice(error.message, true);
+        }
+        return;
+      }
+
+      const removeButton = event.target.closest('[data-remove]');
+      const id = removeButton?.dataset.remove;
+      if (!id) return;
+      try {
+        await request('/api/devices/remove', { method: 'POST', body: JSON.stringify({ id }) });
+        await loadState();
+        showNotice('Switch source removed.');
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+
+    byId('profile').addEventListener('change', async (event) => {
+      try {
+        await request('/api/profiles/active', {
+          method: 'POST', body: JSON.stringify({ name: event.target.value })
+        });
+        await loadState();
+        showNotice(`Active profile: ${event.target.value}`);
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+
+    byId('new-profile').addEventListener('click', async () => {
+      byId('profile-name').value = '';
+      byId('profile-dialog').showModal();
+      byId('profile-name').focus();
+    });
+
+    byId('cancel-profile').addEventListener('click', () => byId('profile-dialog').close());
+
+    byId('new-profile-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = byId('profile-name').value.trim();
+      if (!name) return;
+      try {
+        await request('/api/profiles', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+        await loadState();
+        byId('profile-dialog').close();
+        showNotice(`Profile created: ${name.trim()}`);
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+
+    loadState().catch((error) => showNotice(error.message, true));
+    window.setInterval(() => {
+      if (!document.hidden) loadState().catch((error) => showNotice(error.message, true));
+    }, 10000);
+  </script>
+</body>
+</html>

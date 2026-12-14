@@ -1,0 +1,4 @@
+/build/
+/cmake-build-*/
+/profiles.json
+/profiles.json.tmp
