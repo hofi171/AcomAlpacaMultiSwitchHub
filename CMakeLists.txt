@@ -6,6 +6,11 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+set(ALPACA_BUILD_NUMBER "0" CACHE STRING "Build number appended to the application version")
+if(NOT DEFINED ALPACA_BUILD_VERSION OR ALPACA_BUILD_VERSION STREQUAL "")
+    set(ALPACA_BUILD_VERSION "0.1.${ALPACA_BUILD_NUMBER}")
+endif()
+
 include(CTest)
 include(FetchContent)
 
@@ -52,6 +57,7 @@ add_library(alpaca_hub_core
     src/switch_hub.cpp
 )
 target_include_directories(alpaca_hub_core PUBLIC include)
+target_compile_definitions(alpaca_hub_core PUBLIC ALPACA_BUILD_VERSION="${ALPACA_BUILD_VERSION}")
 target_link_libraries(alpaca_hub_core PUBLIC
     nlohmann_json::nlohmann_json
     httplib::httplib

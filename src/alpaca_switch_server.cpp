@@ -1,4 +1,5 @@
 #include "alpaca/alpaca_switch_server.hpp"
+#include "alpaca/build_version.hpp"
 #include "alpaca/device_constants.hpp"
 
 #include <charconv>
@@ -241,7 +242,7 @@ void AlpacaSwitchServer::register_routes() {
             return nlohmann::json{
                 {"ServerName", hub_device_name},
                 {"Manufacturer", "AlpacaMultiSwitchHub"},
-                {"ManufacturerVersion", "0.1.0"},
+                {"ManufacturerVersion", ALPACA_BUILD_VERSION},
                 {"Location", "Local network"}
             };
         });
@@ -275,7 +276,7 @@ void AlpacaSwitchServer::register_routes() {
         handle_value(request, response, [] { return "C++ Alpaca Switch aggregation hub."; });
     });
     server_.Get(device_base + "driverversion", [this](const auto& request, auto& response) {
-        handle_value(request, response, [] { return "0.1.0"; });
+        handle_value(request, response, [] { return ALPACA_BUILD_VERSION; });
     });
     server_.Get(device_base + "interfaceversion", [this](const auto& request, auto& response) {
         handle_value(request, response, [] { return 2; });
