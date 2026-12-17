@@ -68,9 +68,15 @@ Options parse_arguments(int argc, char* argv[]) {
     }
 
     if (service_mode && std::filesystem::exists(service_config_path)) {
-        std::ifstream stream{service_config_path};
-        nlohmann::json settings;
-        stream >> settings;
+        std::ifstream stream{service_config_path, std::ios::binary};
+        std::string json_text{std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{}};
+        if (json_text.size() >= 3 &&
+            static_cast<unsigned char>(json_text[0]) == 0xef &&
+            static_cast<unsigned char>(json_text[1]) == 0xbb &&
+            static_cast<unsigned char>(json_text[2]) == 0xbf) {
+            json_text.erase(0, 3);
+        }
+        nlohmann::json settings = nlohmann::json::parse(json_text);
 
         const auto base_directory = service_config_path.parent_path();
         if (settings.contains("configPath")) {
