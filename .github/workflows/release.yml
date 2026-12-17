@@ -1,0 +1,87 @@
+name: Manual Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Git tag for the release, for example v0.2.0"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a prerelease"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v5
+
+      - name: Set release version
+        id: release_version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$') {
+            throw "Release tag must use a semantic version format such as v0.2.0"
+          }
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Configure CMake
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON '-DALPACA_BUILD_VERSION=${{ steps.release_version.outputs.version }}'
+
+      - name: Build
+        run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C ${{ env.BUILD_TYPE }} --output-on-failure
+
+      - name: Package release
+        shell: pwsh
+        run: |
+          $tag = '${{ inputs.release_tag }}'
+          $packageDirectory = Join-Path $env:RUNNER_TEMP "AlpacaMultiSwitchHub-$tag"
+          New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
+          Copy-Item "build\${{ env.BUILD_TYPE }}\AlpacaMultiSwitchHub.exe" $packageDirectory
+          Copy-Item "build\${{ env.BUILD_TYPE }}\web" $packageDirectory -Recurse
+          Copy-Item "service.json" $packageDirectory
+          Copy-Item "scripts" $packageDirectory -Recurse
+          Copy-Item "LICENSE" $packageDirectory
+          Copy-Item "Readme.md" $packageDirectory
+          $archiveName = "AlpacaMultiSwitchHub-$tag.zip"
+          Compress-Archive -Path (Join-Path $packageDirectory '*') -DestinationPath $archiveName -Force
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$') {
+            throw "Release tag must use a semantic version format such as v0.2.0"
+          }
+
+          $archiveName = "AlpacaMultiSwitchHub-$($env:RELEASE_TAG).zip"
+          $arguments = @('release', 'create', $env:RELEASE_TAG, $archiveName,
+            '--title', "AlpacaMultiSwitchHub $($env:RELEASE_TAG)", '--generate-notes')
+          if ($env:IS_PRERELEASE -eq 'true') {
+            $arguments += '--prerelease'
+          }
+          & gh @arguments
