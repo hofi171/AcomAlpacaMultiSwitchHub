@@ -41,7 +41,11 @@ if (-not (Test-Path -LiteralPath $serviceTemplatePath -PathType Leaf)) {
 $serviceSettings = Get-Content -LiteralPath $serviceTemplatePath -Raw | ConvertFrom-Json
 $serviceSettings.configPath = $configPath
 $serviceSettings.webRoot = $targetWebDirectory
-$serviceSettings | ConvertTo-Json | Set-Content -LiteralPath $serviceConfigPath -Encoding UTF8
+$serviceJson = $serviceSettings | ConvertTo-Json
+[System.IO.File]::WriteAllText(
+    $serviceConfigPath,
+    $serviceJson,
+    (New-Object System.Text.UTF8Encoding($false)))
 $binaryPathName = '"{0}" --service --service-config "{1}"' -f $installedExecutable, $serviceConfigPath
 
 $existingService = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
