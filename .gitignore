@@ -1,4 +1,25 @@
+# CMake build outputs
 /build/
 /cmake-build-*/
+/out/
+
+# CMake in-source generation
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Testing/
+cmake_install.cmake
+install_manifest.txt
+
+# Visual Studio user and cache files
+.vs/
+*.suo
+*.user
+
+# Local runtime data
 /profiles.json
 /profiles.json.tmp
+
+# Windows metadata
+Thumbs.db
+Desktop.ini
