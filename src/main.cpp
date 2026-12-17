@@ -5,6 +5,7 @@
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -12,6 +13,8 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+#include <nlohmann/json.hpp>
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -37,10 +40,55 @@ std::uint16_t parse_port(const std::string& value) {
     return static_cast<std::uint16_t>(port);
 }
 
+void resolve_relative_path(std::filesystem::path& path, const std::filesystem::path& base_directory) {
+    if (path.is_relative()) {
+        path = base_directory / path;
+    }
+}
+
 Options parse_arguments(int argc, char* argv[]) {
     Options options;
     const auto executable_directory = std::filesystem::absolute(argv[0]).parent_path();
     options.web_root = executable_directory / "web";
+
+    std::filesystem::path service_config_path = executable_directory / "service.json";
+    for (int index = 1; index + 1 < argc; ++index) {
+        if (std::string_view{argv[index]} == "--service-config") {
+            service_config_path = argv[index + 1];
+            resolve_relative_path(service_config_path, executable_directory);
+        }
+    }
+
+    bool service_mode = false;
+    for (int index = 1; index < argc; ++index) {
+        if (std::string_view{argv[index]} == "--service") {
+            service_mode = true;
+            break;
+        }
+    }
+
+    if (service_mode && std::filesystem::exists(service_config_path)) {
+        std::ifstream stream{service_config_path};
+        nlohmann::json settings;
+        stream >> settings;
+
+        const auto base_directory = service_config_path.parent_path();
+        if (settings.contains("configPath")) {
+            options.config_path = settings.at("configPath").get<std::string>();
+            resolve_relative_path(options.config_path, base_directory);
+        }
+        if (settings.contains("webRoot")) {
+            options.web_root = settings.at("webRoot").get<std::string>();
+            resolve_relative_path(options.web_root, base_directory);
+        }
+        if (settings.contains("uiPort")) {
+            options.ui_port = parse_port(std::to_string(settings.at("uiPort").get<unsigned int>()));
+        }
+        if (settings.contains("alpacaPort")) {
+            options.alpaca_port = parse_port(std::to_string(settings.at("alpacaPort").get<unsigned int>()));
+        }
+    }
+
     for (int index = 1; index < argc; ++index) {
         const std::string argument{argv[index]};
         if (argument == "--config" && index + 1 < argc) {
@@ -53,16 +101,20 @@ Options parse_arguments(int argc, char* argv[]) {
             options.alpaca_port = parse_port(argv[++index]);
         } else if (argument == "--service") {
             options.windows_service = true;
+        } else if (argument == "--service-config") {
+            ++index;
         } else if (argument == "--help" || argument == "-h") {
             std::cout << "Usage: AlpacaMultiSwitchHub [--config <path>] [--web-root <directory>] "
-                         "[--ui-port <port>] [--alpaca-port <port>] [--service]\n";
+                         "[--ui-port <port>] [--alpaca-port <port>] [--service] "
+                         "[--service-config <path>]\n";
             std::exit(0);
         } else {
             throw std::invalid_argument("Unknown or incomplete argument: " + argument);
         }
     }
-    if (options.windows_service && options.config_path.is_relative()) {
-        options.config_path = executable_directory / options.config_path;
+    if (options.windows_service) {
+        resolve_relative_path(options.config_path, executable_directory);
+        resolve_relative_path(options.web_root, executable_directory);
     }
     return options;
 }

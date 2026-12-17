@@ -1,0 +1,6 @@
+{
+  "configPath": "profiles.json",
+  "webRoot": "web",
+  "uiPort": 8080,
+  "alpacaPort": 11111
+}
