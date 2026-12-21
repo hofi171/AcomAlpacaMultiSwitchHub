@@ -3,6 +3,8 @@
 
 AlpacaMultiSwitchHub is a Windows C++20 application that discovers and combines remote ASCOM Alpaca Switch devices into one virtual Alpaca Switch device. It includes a browser-based configuration UI, JSON profiles, Alpaca HTTP endpoints, and UDP discovery.
 
+Ascom Alpaca API https://www.ascom-alpaca.org/
+
 ## Features
 
 - Discover Alpaca servers using UDP `alpacadiscovery1` on port `32227`. Scans directed broadcasts on active IPv4 interfaces.
