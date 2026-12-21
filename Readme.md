@@ -3,7 +3,8 @@
 
 AlpacaMultiSwitchHub is a Windows C++20 application that discovers and combines remote ASCOM Alpaca Switch devices into one virtual Alpaca Switch device. It includes a browser-based configuration UI, JSON profiles, Alpaca HTTP endpoints, and UDP discovery.
 
-Ascom Alpaca API https://www.ascom-alpaca.org/
+- [ASCOM Alpaca API Reference](https://ascom-standards.org/AlpacaDeveloper/ASCOMAlpacaAPIReference.html)
+- [ASCOM Initiative](https://ascom-standards.org/)
 
 ## Features
 
@@ -167,6 +168,9 @@ sc.exe start AlpacaMultiSwitchHub
 The service process handles SCM stop and shutdown requests and stops both HTTP servers and the UDP discovery responder. Ensure the configured service account can read/write the profile directory and read the executable's `web` directory. Add the firewall rules above if the Alpaca API or discovery must be reachable from other LAN devices.
 
 ## Project References
+
+- [ASCOM Alpaca API Reference](https://ascom-standards.org/AlpacaDeveloper/ASCOMAlpacaAPIReference.html)
+- [ASCOM Initiative](https://ascom-standards.org/)
 
 - [Discovery protocol notes](docs/ALPACA_DISCOVERY.md)
 - [Alpaca Device API v1 schema](docs/AlpacaDeviceAPI_v1.json)
