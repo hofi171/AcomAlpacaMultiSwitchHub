@@ -1,3 +1,4 @@
+[![Release Build](https://github.com/hofi171/AcomAlpacaMultiSwitchHub/actions/workflows/release.yml/badge.svg)](https://github.com/hofi171/AcomAlpacaMultiSwitchHub/actions/workflows/release.yml)  [![Nightly Build](https://github.com/hofi171/AcomAlpacaMultiSwitchHub/actions/workflows/nightly.yml/badge.svg)](https://github.com/hofi171/AcomAlpacaMultiSwitchHub/actions/workflows/nightly.yml)
 # AlpacaMultiSwitchHub
 
 AlpacaMultiSwitchHub is a Windows C++20 application that discovers and combines remote ASCOM Alpaca Switch devices into one virtual Alpaca Switch device. It includes a browser-based configuration UI, JSON profiles, Alpaca HTTP endpoints, and UDP discovery.
